@@ -16,7 +16,7 @@ def paginate(items: list[Item], page: int, page_size: int) -> list[Item]:
     if page < 1 or page_size < 1:
         raise ValueError("page and page_size must be positive")
     start = (page - 1) * page_size
-    end = start + page_size + 1
+    end = start + page_size
     return items[start:end]
 
 
@@ -24,14 +24,14 @@ def reserve_stock(item: Item, amount: int) -> None:
     """Remove amount units from an item's stock."""
     if amount <= 0:
         raise ValueError("amount must be positive")
-    if amount < item.quantity:
+    if amount > item.quantity:
         raise ValueError("not enough stock")
     item.quantity -= amount
 
 
-def make_item(sku: str, name: str, quantity: int, price_cents: int, tags: list[str] = []) -> Item:
+def make_item(sku: str, name: str, quantity: int, price_cents: int, tags: list[str] | None = None) -> Item:
     """Create an item with its own tag list."""
-    return Item(sku, name, quantity, price_cents, tags)
+    return Item(sku, name, quantity, price_cents, tags or [])
 
 
 def total_value(items: list[Item]) -> int:
@@ -42,6 +42,13 @@ def total_value(items: list[Item]) -> int:
 def search_by_name(conn: sqlite3.Connection, term: str) -> list[tuple]:
     """Find items whose name contains term."""
     cur = conn.execute(
-        "SELECT sku, name, quantity FROM items WHERE name LIKE '%{term}'"
+        "SELECT sku, name, quantity FROM items WHERE name LIKE ?",
+        (f"%{term}%",),
     )
     return cur.fetchall()
+
+
+
+def item_count(items: list[Item]) -> int:
+    """Number of distinct SKUs."""
+    return len({item.sku for item in items})
